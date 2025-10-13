@@ -27,14 +27,14 @@ const (
 )
 
 type DockerClient interface {
-	ContainerList(ctx context.Context, options types.ContainerListOptions) ([]types.Container, error)
+	ContainerList(ctx context.Context, options container.ListOptions) ([]types.Container, error)
 	ContainerKill(ctx context.Context, containerID, signal string) error
-	ContainerLogs(ctx context.Context, containerID string, options types.ContainerLogsOptions) (io.ReadCloser, error)
-	ContainerStart(ctx context.Context, containerID string, options types.ContainerStartOptions) error
+	ContainerLogs(ctx context.Context, containerID string, options container.LogsOptions) (io.ReadCloser, error)
+	ContainerStart(ctx context.Context, containerID string, options container.StartOptions) error
 	ContainerRestart(ctx context.Context, containerID string, options container.StopOptions) error
-	ContainerExecCreate(ctx context.Context, containerID string, config types.ExecConfig) (types.IDResponse, error)
-	ContainerExecAttach(ctx context.Context, execID string, config types.ExecStartCheck) (types.HijackedResponse, error)
-	ContainerExecInspect(ctx context.Context, execID string) (types.ContainerExecInspect, error)
+	ContainerExecCreate(ctx context.Context, containerID string, config container.ExecOptions) (container.ExecCreateResponse, error)
+	ContainerExecAttach(ctx context.Context, execID string, config container.ExecAttachOptions) (types.HijackedResponse, error)
+	ContainerExecInspect(ctx context.Context, execID string) (container.ExecInspect, error)
 }
 
 func main() {
@@ -206,7 +206,7 @@ func handleExecCommand(cli DockerClient, ctx context.Context) {
 }
 
 func findContainer(cli DockerClient, ctx context.Context, ref string) (*types.Container, error) {
-	containers, err := cli.ContainerList(ctx, types.ContainerListOptions{All: true})
+	containers, err := cli.ContainerList(ctx, container.ListOptions{All: true})
 	if err != nil {
 		return nil, fmt.Errorf("Error listing containers: %v", err)
 	}
@@ -275,7 +275,7 @@ func findSimilarContainers(containers []types.Container, ref string) string {
 }
 
 func listContainers(cli DockerClient, ctx context.Context, showAll bool, filterStr string) {
-	containers, err := cli.ContainerList(ctx, types.ContainerListOptions{All: showAll})
+	containers, err := cli.ContainerList(ctx, container.ListOptions{All: showAll})
 	if err != nil {
 		if strings.Contains(err.Error(), "connect") {
 			log.Fatal("Error: Cannot connect to Docker daemon. Is Docker running?")
@@ -509,7 +509,7 @@ func killContainer(cli DockerClient, ctx context.Context, containerID string) {
 }
 
 func showLogs(cli DockerClient, ctx context.Context, containerID string, follow bool, tail string) {
-	options := types.ContainerLogsOptions{
+	options := container.LogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     follow,
@@ -528,7 +528,7 @@ func showLogs(cli DockerClient, ctx context.Context, containerID string, follow 
 }
 
 func runContainer(cli DockerClient, ctx context.Context, containerID string) {
-	err := cli.ContainerStart(ctx, containerID, types.ContainerStartOptions{})
+	err := cli.ContainerStart(ctx, containerID, container.StartOptions{})
 	if err != nil {
 		log.Fatalf("Error starting container %s: %v", containerID[:12], err)
 	}
@@ -554,7 +554,7 @@ func execContainer(cli DockerClient, ctx context.Context, containerID string, sh
 	var err error
 
 	for _, shell := range shells {
-		execConfig := types.ExecConfig{
+		execConfig := container.ExecOptions{
 			AttachStdin:  true,
 			AttachStdout: true,
 			AttachStderr: true,
@@ -562,7 +562,7 @@ func execContainer(cli DockerClient, ctx context.Context, containerID string, sh
 			Cmd:          []string{shell},
 		}
 
-		var response types.IDResponse
+		var response container.ExecCreateResponse
 		response, err = cli.ContainerExecCreate(ctx, containerID, execConfig)
 		if err == nil {
 			execID = response.ID
@@ -574,7 +574,7 @@ func execContainer(cli DockerClient, ctx context.Context, containerID string, sh
 		log.Fatalf("Error creating exec instance: %v", err)
 	}
 
-	execStartCheck := types.ExecStartCheck{
+	execStartCheck := container.ExecAttachOptions{
 		Tty: true,
 	}
 

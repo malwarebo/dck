@@ -17,7 +17,7 @@ type MockDockerClient struct {
 	err        error
 }
 
-func (m *MockDockerClient) ContainerList(ctx context.Context, options types.ContainerListOptions) ([]types.Container, error) {
+func (m *MockDockerClient) ContainerList(ctx context.Context, options container.ListOptions) ([]types.Container, error) {
 	if m.err != nil {
 		return nil, m.err
 	}
@@ -39,14 +39,14 @@ func (m *MockDockerClient) ContainerKill(ctx context.Context, containerID, signa
 	return m.err
 }
 
-func (m *MockDockerClient) ContainerLogs(ctx context.Context, containerID string, options types.ContainerLogsOptions) (io.ReadCloser, error) {
+func (m *MockDockerClient) ContainerLogs(ctx context.Context, containerID string, options container.LogsOptions) (io.ReadCloser, error) {
 	if m.err != nil {
 		return nil, m.err
 	}
 	return io.NopCloser(bytes.NewBufferString("test log output")), nil
 }
 
-func (m *MockDockerClient) ContainerStart(ctx context.Context, containerID string, options types.ContainerStartOptions) error {
+func (m *MockDockerClient) ContainerStart(ctx context.Context, containerID string, options container.StartOptions) error {
 	return m.err
 }
 
@@ -54,25 +54,25 @@ func (m *MockDockerClient) ContainerRestart(ctx context.Context, containerID str
 	return m.err
 }
 
-func (m *MockDockerClient) ContainerExecCreate(ctx context.Context, containerID string, config types.ExecConfig) (types.IDResponse, error) {
+func (m *MockDockerClient) ContainerExecCreate(ctx context.Context, containerID string, config container.ExecOptions) (container.ExecCreateResponse, error) {
 	if m.err != nil {
-		return types.IDResponse{}, m.err
+		return container.ExecCreateResponse{}, m.err
 	}
-	return types.IDResponse{ID: "exec123"}, nil
+	return container.ExecCreateResponse{ID: "exec123"}, nil
 }
 
-func (m *MockDockerClient) ContainerExecAttach(ctx context.Context, execID string, config types.ExecStartCheck) (types.HijackedResponse, error) {
+func (m *MockDockerClient) ContainerExecAttach(ctx context.Context, execID string, config container.ExecAttachOptions) (types.HijackedResponse, error) {
 	if m.err != nil {
 		return types.HijackedResponse{}, m.err
 	}
 	return types.HijackedResponse{}, nil
 }
 
-func (m *MockDockerClient) ContainerExecInspect(ctx context.Context, execID string) (types.ContainerExecInspect, error) {
+func (m *MockDockerClient) ContainerExecInspect(ctx context.Context, execID string) (container.ExecInspect, error) {
 	if m.err != nil {
-		return types.ContainerExecInspect{}, m.err
+		return container.ExecInspect{}, m.err
 	}
-	return types.ContainerExecInspect{ExitCode: 0}, nil
+	return container.ExecInspect{ExitCode: 0}, nil
 }
 
 func TestTruncate(t *testing.T) {
