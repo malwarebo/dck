@@ -38,12 +38,24 @@ type DockerClient interface {
 }
 
 func main() {
+	// Set DOCKER_HOST if not already set (for macOS Docker Desktop)
+	if os.Getenv("DOCKER_HOST") == "" {
+		homeDir, err := os.UserHomeDir()
+		if err == nil {
+			macOSSocket := fmt.Sprintf("%s/.docker/run/docker.sock", homeDir)
+			if _, err := os.Stat(macOSSocket); err == nil {
+				os.Setenv("DOCKER_HOST", fmt.Sprintf("unix://%s", macOSSocket))
+			}
+		}
+	}
+	
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
-		if strings.Contains(err.Error(), "connect") {
-			log.Fatal("Error: Cannot connect to Docker daemon. Is Docker running?")
+		errMsg := err.Error()
+		if strings.Contains(errMsg, "connect") || strings.Contains(errMsg, "dial") || strings.Contains(errMsg, "No such file") {
+			log.Fatalf("Error: Cannot connect to Docker daemon. Is Docker running?\nDetails: %v", err)
 		}
-		log.Fatal(err)
+		log.Fatalf("Error initializing Docker client: %v", err)
 	}
 	ctx := context.Background()
 

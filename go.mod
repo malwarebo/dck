@@ -1,4 +1,4 @@
-module dockstat
+module dck
 
 go 1.23.0
 

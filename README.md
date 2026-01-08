@@ -1,4 +1,4 @@
-# dockstat
+# dck
 
 Simple, powerful Docker container management CLI tool
 
